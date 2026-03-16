@@ -21,7 +21,7 @@ color:white;
 overflow-x:hidden;
 }
 
-/* Background shapes */
+/* glowing background */
 
 body::before{
 content:"";
@@ -43,67 +43,58 @@ bottom:-200px;
 right:-200px;
 }
 
-/* HEADER */
+/* header */
 
 .header{
 display:flex;
 align-items:center;
 padding:25px 40px;
-z-index:2;
-position:relative;
 }
 
 .logo{
 display:flex;
 align-items:center;
-gap:14px;
+gap:15px;
 }
 
 .logo img{
-height:55px;
+height:100px;
 }
 
 .brand{
-font-size:40px;
+font-size:38px;
 font-weight:700;
 color:#FFD84D;
-letter-spacing:1px;
 }
 
-/* HERO */
+/* title */
 
 .hero{
 text-align:center;
-margin-top:30px;
-margin-bottom:30px;
-z-index:2;
-position:relative;
+margin:20px;
 }
 
 .hero h1{
-font-size:48px;
+font-size:46px;
 font-weight:800;
-letter-spacing:1px;
 }
 
-/* MAIN CARD */
+/* form container */
 
 .container{
 max-width:900px;
 margin:auto;
-background:rgba(255,255,255,0.95);
+background:white;
 color:#1f2937;
 padding:40px;
 border-radius:18px;
 box-shadow:0 30px 70px rgba(0,0,0,0.4);
-position:relative;
-z-index:2;
 }
 
-/* INPUT */
+/* select */
 
 label{
-font-size:18px;
+font-size:20px;
 font-weight:600;
 }
 
@@ -111,13 +102,13 @@ select{
 width:100%;
 padding:14px;
 margin-top:10px;
-margin-bottom:35px;
+margin-bottom:30px;
 border-radius:10px;
 border:1px solid #ddd;
 font-size:16px;
 }
 
-/* FILE GRID */
+/* file grid */
 
 .files{
 display:grid;
@@ -126,33 +117,24 @@ gap:20px;
 margin-bottom:30px;
 }
 
-/* FILE BOX */
-
 .filebox{
 border:2px dashed #cbd5e1;
 border-radius:14px;
 padding:25px;
 text-align:center;
 transition:0.3s;
-background:white;
 }
 
 .filebox:hover{
 border-color:#0f3c6e;
-background:#f8fafc;
 transform:translateY(-3px);
 }
 
 .filebox h3{
 margin:10px 0;
-font-size:18px;
 }
 
-.filebox input{
-margin-top:10px;
-}
-
-/* BUTTON */
+/* button */
 
 .submit{
 width:100%;
@@ -164,13 +146,32 @@ border-radius:12px;
 background:#FFD84D;
 color:#0f3c6e;
 cursor:pointer;
-transition:0.2s;
 }
 
 .submit:hover{
 background:#facc15;
-transform:scale(1.02);
 }
+
+/* progress bar */
+
+.progress-container{
+width:100%;
+height:10px;
+background:#e5e7eb;
+border-radius:10px;
+margin-top:20px;
+overflow:hidden;
+display:none;
+}
+
+.progress-bar{
+height:100%;
+width:0%;
+background:#FFD84D;
+transition:width 0.3s;
+}
+
+/* status */
 
 .status{
 margin-top:15px;
@@ -183,26 +184,18 @@ font-weight:600;
 
 <body>
 
-<!-- HEADER -->
-
 <div class="header">
-
 <div class="logo">
 <img 
 src="https://drive.google.com/thumbnail?id=1uz8q6z6XLhg7gvy81C1bNeNvhgDULzFM&sz=w1000"
 style="height:120px;">
 <div class="brand">Unofficial Office</div>
 </div>
-
 </div>
-
-<!-- TITLE -->
 
 <div class="hero">
 <h1>Submit Your Project Files</h1>
 </div>
-
-<!-- FORM -->
 
 <div class="container">
 
@@ -212,9 +205,9 @@ style="height:120px;">
 
 <select id="student" required>
 <option value="">Select</option>
-<option value="Rohan">Rohan</option>
-<option value="Bharati">Bharati</option>
-<option value="Veeranna">Veeranna</option>
+<option value="Amrutha">Amrutha</option>
+<option value="Nikhil">Nikhil</option>
+<option value="kaushika">kaushika</option>
 </select>
 
 <div class="files">
@@ -238,6 +231,10 @@ style="height:120px;">
 
 <button class="submit">Submit Files</button>
 
+<div class="progress-container">
+<div class="progress-bar" id="progressBar"></div>
+</div>
+
 <div class="status" id="status"></div>
 
 </form>
@@ -246,81 +243,20 @@ style="height:120px;">
 
 <script>
 
-const repo="UNOFFICIALOFFICE/CRZ_Testing";
-const token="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";
+const scriptURL="https://script.google.com/macros/s/AKfycbz5c8LzsYUWgGokG-Me5PrscvxJRO6LR00kKOI-McsGbJJu0umavtfXdXguToZgcbw/exec";
 
 function toBase64(file){
-return new Promise((resolve,reject)=>{
+return new Promise(resolve=>{
 const reader=new FileReader();
-reader.onload=()=>resolve(reader.result.split(',')[1]);
-reader.onerror=error=>reject(error);
+reader.onload=()=>{
+resolve({
+name:file.name,
+type:file.type,
+data:reader.result.split(",")[1]
+});
+};
 reader.readAsDataURL(file);
 });
-}
-
-function escapeRegExp(str){
-return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-async function getNextSubmissionFolder(branch){
-const url=`https://api.github.com/repos/${repo}/contents/submissions?ref=${branch}`;
-
-try{
-const response=await fetch(url,{headers:{
-Authorization:"Bearer "+token,
-Accept:"application/vnd.github+json"
-}});
-
-if(response.status===404){
-// No submissions folder yet
-return `${branch} v1`;
-}
-
-if(!response.ok){
-throw new Error(`Failed to list submissions: ${response.status}`);
-}
-
-const data=await response.json();
-const regex=new RegExp(`^${escapeRegExp(branch)} v(\\d+)$`);
-let max=0;
-
-for(const item of data){
-const match=item.name.match(regex);
-if(match){
-const n=parseInt(match[1],10);
-if(!Number.isNaN(n) && n>max){
-max=n;
-}
-}
-}
-
-return `${branch} v${max+1}`;
-}catch(err){
-console.error(err);
-return `${branch} v1`;
-}
-}
-
-async function uploadFile(folder,name,content,branch){
-const encodedFolder=encodeURIComponent(folder);
-const encodedName=encodeURIComponent(name);
-const url=`https://api.github.com/repos/${repo}/contents/submissions/${encodedFolder}/${encodedName}`;
-
-const response=await fetch(url,{ 
-method:"PUT",
-headers:{
-Authorization:"Bearer "+token,
-Accept:"application/vnd.github+json",
-"Content-Type":"application/json"
-},
-body:JSON.stringify({
-message:`submission from ${branch} (${folder})`,
-content:content,
-branch:branch
-})
-});
-
-return response;
 }
 
 document.getElementById("uploadForm").addEventListener("submit",async(e)=>{
@@ -328,33 +264,65 @@ document.getElementById("uploadForm").addEventListener("submit",async(e)=>{
 e.preventDefault();
 
 const status=document.getElementById("status");
+const progressBar=document.getElementById("progressBar");
+const container=document.querySelector(".progress-container");
 
-const branch=document.getElementById("student").value;
+container.style.display="block";
+status.innerText="Uploading...";
+
+let progress=0;
+
+const loading=setInterval(()=>{
+if(progress<90){
+progress+=5;
+progressBar.style.width=progress+"%";
+}
+},200);
+
+const student=document.getElementById("student").value;
 
 const f1=document.getElementById("file1").files[0];
 const f2=document.getElementById("file2").files[0];
 const f3=document.getElementById("file3").files[0];
 
-status.innerText="Uploading...";
-
 try{
 
-const submissionFolder=await getNextSubmissionFolder(branch);
+const files=[];
 
-const c1=await toBase64(f1);
-const c2=await toBase64(f2);
-const c3=await toBase64(f3);
+files.push(await toBase64(f1));
+files.push(await toBase64(f2));
+files.push(await toBase64(f3));
 
-await uploadFile(submissionFolder,"program1.c",c1,branch);
-await uploadFile(submissionFolder,"program2.c",c2,branch);
-await uploadFile(submissionFolder,"program3.c",c3,branch);
+await fetch(scriptURL,{
+method:"POST",
+mode:"no-cors",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+student:student,
+files:files
+})
+});
 
-status.innerText=`Submission uploaded successfully to ${submissionFolder}`;
+clearInterval(loading);
+
+progressBar.style.width="100%";
+
+status.innerText="Submission Successful ✔";
+
+document.getElementById("uploadForm").reset();
+
+setTimeout(()=>{
+progressBar.style.width="0%";
+container.style.display="none";
+status.innerText="";
+},3000);
 
 }catch(err){
 
-console.error(err);
-status.innerText="Upload failed";
+clearInterval(loading);
+status.innerText="Upload Failed";
 
 }
 
